@@ -27,9 +27,7 @@ OPEN:  build/cf-image.blk
 
 700 BLKFILE: extensions/blkfile/blkfs.fth
 730 BLKFILE: extensions/blkfile/file-access.fth
-760 BLKFILE: extensions/blkfile/xm-recv.fth
-790 BLKFILE: extensions/blkfile/xm-send.fth
-810 BLKFILE: extensions/blkfile/blkfile-tools.fth
+760 BLKFILE: extensions/blkfile/blkfile-tools.fth
 
 900 BLOCKS: extensions/double.fth
 +BLOCKS: extensions/fixed.fth
