@@ -10,6 +10,8 @@ OPEN:  build/cf-image.blk
 120 BLOCKS: extensions/multi.fth
 150 BLOCKS: extensions/blkfile.fth
 210 BLOCKS: extensions/asmz80.fth
+255 BLOCKS: extensions/xm-recv.fth
+270 BLOCKS: extensions/xm-send.fth
 
 300 BLOCKS: extensions/forth2012.fth
 330 BLOCKS: extensions/string.fth
