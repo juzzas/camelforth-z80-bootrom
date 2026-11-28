@@ -35,6 +35,7 @@ OPEN:  build/cf-image.blk
 +BLOCKS: extensions/leds.fth
 +BLOCKS: extensions/pagedram.fth
 +BLOCKS: extensions/ramdrive.fth
++BLOCKS: extensions/modules.fth
 
 1200 BLOCKS: examples/mandelbrot.fth
 1230 BLOCKS: examples/gamelife.fth
