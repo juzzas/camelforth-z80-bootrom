@@ -16,8 +16,9 @@ SET-CURRENT
 
 \ Additional double number definitions
 
-: 2VALUE CREATE , ,
-   DOES> TO-STATE @ IF 2!  FALSE TO-STATE ! ELSE 2@ THEN  ;
+: 2VALUE  ( x1 x2 "name" -- )
+   CREATE ['] 2! ,  , ,
+   DOES> CELL+ 2@ ;
 
 : 2ROT  5 ROLL 5 ROLL ;  ( d1 d2 d3 -- d2 d3 d1 )
 

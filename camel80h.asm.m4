@@ -655,35 +655,22 @@ SIGN1:  DW EXIT
     head(CCOMMA,``C,'',docolon)
         dw HERE,CSTORE,lit,1,CHARS,ALLOT,EXIT
 
-;Z TO-STATE   ( -- a-addr )                         state variable used with TO
-    head(TO_STATE,TO-STATE,docon)
-        DW to_flag
+; uses VALUE's store XT to compile and set the value
+;C TO   ( x "name" -- )                                  assign x to VALUE name
+;  ' >BODY DUP CELL+ SWAP @
+;  STATE @ IF
+;     SWAP POSTPONE LITERAL COMPILE,
+;  ELSE
+;     EXECUTE
+;  THEN ; IMMEDIATE
+    immed(TO,TO,docolon)
+        DW TICK,TOBODY,DUP,CELLPLUS,SWOP,FETCH
+        DW STATE,FETCH,qbranch,TO1
+        DW SWOP,LITERAL,COMMAXT,EXIT
 
-SECTION data
+TO1:
+        DW EXECUTE,EXIT
 
-to_flag:
-        DS 2
-
-SECTION code
-
-;C VALUE   ( x "<spaces>name" -- )             create defenition for value name
-;\                               execution: ( -- x )       place value on stack
-;  CREATE ,
-;   DOES> TO-STATE @ IF !  FALSE TO-STATE ! ELSE @ THEN  ;
-    head(VALUE,VALUE,docolon)
-        DW CREATE,COMMA
-        DW XDOES
-
-        call dodoes
-        DW TO_STATE,FETCH,qbranch,VALUE1
-        DW STORE
-        DW FALSE,TO_STATE,STORE,EXIT
-    VALUE1:
-        DW FETCH,EXIT
-
-;C TO   ( x -- )                                         assign x to value name
-    head(TO,TO,docolon)
-        DW TRUE,TO_STATE,STORE,EXIT
 
 ; INTERPRETER ===================================
 ; Note that NFA>LFA, NFA>CFA, IMMED?, and FIND
@@ -1578,7 +1565,6 @@ DOTSIGNON:
         DW DOTSIGNON,CR
         DW ROM16KQ,qbranch,COLD1
         DW TRUE,FLAG_ROM16K,STORE
-        DW FALSE,TO_STATE,STORE
         DW SLASH16KROM
         DW QUIT
 
@@ -1596,7 +1582,6 @@ COLD1:  DW lit,lastword8k,LATEST,STORE
         DB 6,"(warm)"
         DW TYPE,CR
         DW ROM16KQ,qbranch,WARM1
-        DW FALSE,TO_STATE,STORE
         DW SLASH16KROM
 WARM1:
         DW QUIT

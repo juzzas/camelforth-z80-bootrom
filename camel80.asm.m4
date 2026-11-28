@@ -303,6 +303,23 @@ docon:  ; -- x
         ld b,(hl)
         next
 
+;C VALUE   ( n -- )                                        define a Forth value
+;  CREATE  ['] ! , ,  DOES> (machine code fragment)
+;  \ a VALUE is stored as [xt][cell] where XT is the executable token for
+;  \ storage (e.g. !) that TO uses to compile into. allows for future 2! and F!
+    head(VALUE,VALUE,docolon)
+        DW CREATE,lit,STORE,COMMA,COMMA
+        DW XDOES
+dovalue:  ; -- x
+        pop hl     ; parameter field address
+        push bc    ; push old TOS
+        inc hl     ; skip the stored XT
+        inc hl
+        ld c,(hl)  ; fetch contents of parameter
+        inc hl     ;    field -> TOS
+        ld b,(hl)
+        next
+
 ;Z USER   ( n -- )                                     define user variable 'n'
 ;   CREATE , DOES> (machine code fragment)
     head(USER,USER,docolon)
