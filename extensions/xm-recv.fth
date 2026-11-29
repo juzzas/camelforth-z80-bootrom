@@ -48,15 +48,16 @@ VARIABLE pkt_blk        \ packet number of the last packet read
 
 \ Wait up to ms milliseconds for a character
 : timed-key  ( ms -- c true | false )
+   KEY? IF KEY TRUE EXIT THEN
    0 ?DO
-      KEY? IF KEY TRUE UNLOOP EXIT THEN
       1 MS
+      KEY? IF KEY TRUE UNLOOP EXIT THEN
    LOOP FALSE
 ;
 
 \ Discard input until the line has been idle for 100ms
 : drain  ( -- )
-   BEGIN 100 timed-key WHILE DROP REPEAT
+   BEGIN 500 timed-key WHILE DROP REPEAT
 ;
 
 
