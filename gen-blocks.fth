@@ -30,7 +30,7 @@ OPEN:  build/cf-image.blk
 730 BLKFILE: extensions/blkfile/file-access.fth
 760 BLKFILE: extensions/blkfile/blkfile-tools.fth
 
-900 BLOCKS: extensions/double.fth
+900 BLOCKS: extensions/double-extra.fth
 +BLOCKS: extensions/fixed.fth
 +BLOCKS: extensions/random.fth
 +BLOCKS: extensions/leds.fth
