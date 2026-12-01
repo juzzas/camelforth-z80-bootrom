@@ -1,7 +1,6 @@
 \ XMODEX receiver (128 byte, checksum)
 \
-\ Usage:  <start-block> XM-RECV
-\
+\ Usage:  <start-block> <num-blocks> XM-RECV
 \ Then: start XMODEM sending from the remote
 
 ONLY FORTH DEFINITIONS
@@ -9,6 +8,7 @@ ONLY FORTH DEFINITIONS
 1 11 +THRU
 
 ONLY FORTH DEFINITIONS
+
 
 
 
@@ -34,21 +34,21 @@ xmodem-recv-prv-wid >ORDER   xmodem-recv-prv-wid SET-CURRENT
 CREATE block_buf 128 ALLOT
 
 VARIABLE current_block  \ block currently being filled
-VARIABLE sub_index      \ 128byte slot (0-7) within current_block
+VARIABLE sub_index      \ 128byte slot (0-7) within curr. block
 VARIABLE packet_counter
 VARIABLE retry_count
 VARIABLE started        \ true once first packet arrived
 VARIABLE expected_blk   \ next XMODEM packet number (0-255)
 VARIABLE pkt_blk        \ packet number of the last packet read
 
-
+VARIABLE last_block     \ last block we may write
 
 
 
 
 \ Wait up to ms milliseconds for a character
 : timed-key  ( ms -- c true | false )
-   KEY? IF KEY TRUE EXIT THEN
+   KEY? IF DROP KEY TRUE EXIT THEN
    0 ?DO
       1 MS
       KEY? IF KEY TRUE UNLOOP EXIT THEN
@@ -59,7 +59,6 @@ VARIABLE pkt_blk        \ packet number of the last packet read
 : drain  ( -- )
    BEGIN 500 timed-key WHILE DROP REPEAT
 ;
-
 
 
 
@@ -113,22 +112,23 @@ VARIABLE pkt_blk        \ packet number of the last packet read
 
 \ Transfer control
 : cancel-transfer  ( -- )
-   CAN EMIT CAN EMIT
-   ." Transfer cancelled." CR
+   CAN EMIT CAN EMIT  ." Transfer cancelled." CR
 ;
 
-: reset-receiver  ( start-block -- )
-   current_block !
-   0 sub_index !
-   0 packet_counter !
-   0 retry_count !
-   FALSE started !
-   1 expected_blk !
+: overflow  ( -- )
+   cancel-transfer drain FLUSH
+   ." Out of blocks: " packet_counter @ . ." packets saved." CR
+   ABORT
 ;
 
-
+: reset-receiver  ( start-block #blks -- )
+   OVER + 1- last_block !  current_block !
+   0 sub_index !    0 packet_counter !  0 retry_count !
+   FALSE started !  1 expected_blk !
+;
 : handle-ok  ( -- )
    pkt_blk @ expected_blk @ = IF
+      current_block @ last_block @ > IF overflow THEN
       block_buf save-packet
       ACK EMIT
       1 packet_counter +!
@@ -141,7 +141,6 @@ VARIABLE pkt_blk        \ packet number of the last packet read
       ELSE cancel-transfer ABORT THEN
    THEN
 ;
-
 
 : handle-error  ( -- )
    retry_count @ 1+ DUP retry_count !
@@ -156,11 +155,10 @@ VARIABLE pkt_blk        \ packet number of the last packet read
    3 RSHIFT
 ;
 
-FORTH-WORDLIST SET-CURRENT
 
 
-: XM-RECV  ( start-block -- )
-   CR ." Receiving to "  DUP . CR
+
+: (xm-recv)   ( start-block #blks -- )
    reset-receiver
    NAK EMIT
    BEGIN
@@ -173,6 +171,19 @@ FORTH-WORDLIST SET-CURRENT
       THEN THEN THEN
    UNTIL
    FLUSH
+;
+
+FORTH-WORDLIST SET-CURRENT
+
+: XM-RECV  ( start-block #blks -- )
+   DUP 1 < IF
+      2DROP ." Need at least 1 block." CR EXIT
+   THEN
+
+   CR ." Receiving to blocks " OVER . ." to " 2DUP + 1- . CR
+
+   (xm-recv)
+
    ." Received " packet_counter @ packets>blocks .
       ." blocks." CR
 ;
