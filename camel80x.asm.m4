@@ -2876,7 +2876,7 @@ SNAPSHOTFROM:
     head(BSAVE,BSAVE,docolon)
         dw lit,internal_blkfid,TUCK,SLASHBLKF
         dw BLKF_PUTCHARS
-        dw BLKF_FLUSH
+        dw BLKF_FLUSH,DROP
         dw EXIT
 
 
@@ -2885,7 +2885,7 @@ SNAPSHOTFROM:
 ;     BLKF-GETCHARS ;
     head(BLOAD,BLOAD,docolon)
         dw lit,internal_blkfid,TUCK,SLASHBLKF
-        dw BLKF_PUTCHARS
+        dw BLKF_GETCHARS,DROP
         dw EXIT
 
 SECTION data
