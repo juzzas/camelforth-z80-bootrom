@@ -2803,6 +2803,11 @@ SNAPSHOTDOTORDER:
         call docolon
         dw lit,0x90,PLUS,EXIT
 
+FETCH_OVER_STORE_CELLPLUS:
+        call docolon
+        DW FETCH,OVER,STORE,CELLPLUS
+        DW EXIT
+
 ;Z >SNAPSHOT   ( addr -- )                       save internal snapshot to addr
 ;        DUP #SNAPSHOT ERASE
 ;        DUP SNAPSHOT.USER U0 SWAP 128 MOVE
@@ -2815,13 +2820,12 @@ TOSNAPSHOT:
         dw DUP,SNAPSHOTDOTUSER,U0,SWOP,lit,128,MOVE
         dw DUP,SNAPSHOTDOTORDER,SAVE_ORDER
         dw DUP,SNAPSHOTDOTLINKS
-        dw    INTVEC,FETCH,OVER,STORE,CELLPLUS
-        dw    NMIVEC,FETCH,OVER,STORE,CELLPLUS
-        dw    VOCAB_WORDLIST,FETCH,OVER,STORE,CELLPLUS
-        dw    FORTH_WORDLIST,FETCH,OVER,STORE,CELLPLUS
-        dw    SYSTEM_WORDLIST,FETCH,OVER,STORE,CELLPLUS
-        dw    DROP
-        dw DROP
+        dw    INTVEC,FETCH_OVER_STORE_CELLPLUS
+        dw    NMIVEC,FETCH_OVER_STORE_CELLPLUS
+        dw    VOCAB_WORDLIST,FETCH_OVER_STORE_CELLPLUS
+        dw    FORTH_WORDLIST,FETCH_OVER_STORE_CELLPLUS
+        dw    SYSTEM_WORDLIST,FETCH_OVER_STORE_CELLPLUS
+        dw TWODROP
         dw EXIT
 
 ; USER space index to restore
@@ -2870,27 +2874,39 @@ SNAPSHOTFROM:
         dw EXIT
 
 ;Z BSAVE   ( c-addr u blk -- )                        save memory range to disk
+;     SAVE-INPUT N>R
 ;     internal-blkfid TUCK /BLKF
-;     BLKF-PUTCHARS
-;     BLKF-FLUSH  ;
+;     BLKF-PUTCHARS DROP
+;     BLKF-FLUSH
+;     NR> RESTORE-INPUT DROP ;
     head(BSAVE,BSAVE,docolon)
-        dw lit,internal_blkfid,TUCK,SLASHBLKF
+        dw SAVE_INPUT,NTOR
+        dw INTERNAL_BLKFID,TUCK,SLASHBLKF
         dw BLKF_PUTCHARS
         dw BLKF_FLUSH,DROP
+        dw NRFROM,RESTORE_INPUT,DROP
         dw EXIT
 
 
 ;Z BLOAD   ( c-addr u blk -- )                      load memory range from disk
 ;     internal-blkfid TUCK /BLKF
-;     BLKF-GETCHARS ;
+;     BLKF-GETCHARS DROP;
     head(BLOAD,BLOAD,docolon)
-        dw lit,internal_blkfid,TUCK,SLASHBLKF
+        dw SAVE_INPUT,NTOR
+        dw INTERNAL_BLKFID,TUCK,SLASHBLKF
         dw BLKF_GETCHARS,DROP
+        dw NRFROM,RESTORE_INPUT,DROP
         dw EXIT
+
+
+INTERNAL_BLKFID:
+    call docon
+    DW internal_blkfid_addr
+
 
 SECTION data
 
-internal_blkfid:
+internal_blkfid_addr:
         DEFS BLKFCTX_SIZE
 
 SECTION code_16k
@@ -2933,13 +2949,15 @@ XSAVEHDR:
 ;    internal-blkfid BLKF-PUTCHARS  DROP
 ;    BLKF-FLUSH  ;
     head(SAVE,SAVE,docolon)
-        dw lit,internal_blkfid,SLASHBLKF
+        dw INTERNAL_BLKFID,SLASHBLKF
         dw lit,enddict,DP,FETCH,lit,enddict,MINUS
-        dw lit,internal_blkfid,BLKFTOBUFFERIDX,DUP,B_BLK,ERASE
+        dw INTERNAL_BLKFID,BLKFTOBUFFERIDX,DUP,B_BLK,ERASE
         dw XSAVEHDR,UPDATE
-        dw lit,BLK_HEADER_SIZE,lit,internal_blkfid,STORE
-        dw lit,internal_blkfid,BLKF_PUTCHARS,DROP
+        dw SAVE_INPUT,NTOR
+        dw lit,BLK_HEADER_SIZE,INTERNAL_BLKFID,STORE
+        dw INTERNAL_BLKFID,BLKF_PUTCHARS,DROP
         dw BLKF_FLUSH
+        dw NRFROM,RESTORE_INPUT,DROP
         dw EXIT
 
 
@@ -2970,9 +2988,9 @@ XSAVEHDR:
 
         dw lit,enddict,SWOP
 
-        dw RFROM,lit,internal_blkfid,SLASHBLKF
-        dw lit,BLK_HEADER_SIZE,lit,internal_blkfid,STORE
-        dw lit,internal_blkfid,BLKF_GETCHARS,DROP
+        dw RFROM,INTERNAL_BLKFID,SLASHBLKF
+        dw lit,BLK_HEADER_SIZE,INTERNAL_BLKFID,STORE
+        dw INTERNAL_BLKFID,BLKF_GETCHARS,DROP
         dw ENTRY,QFETCHEXECUTE
         dw EXIT
 

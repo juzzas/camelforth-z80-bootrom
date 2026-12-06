@@ -7,7 +7,7 @@ CR .( CamelForth BootROM unit tests  )
 
 DECIMAL FORTH DEFINITIONS
 
-1 10 +THRU
+1 11 +THRU
 
 CR .( CamelForth BootROM unit tests complete )
 CR .( Errors: ) #ERRORS @ . CR
@@ -144,18 +144,17 @@ CREATE bs-src  bs-len ALLOT    CREATE bs-dst  bs-len ALLOT
 
 \ Disk access can recycle the buffer this source is read from,
 \ so each step must save the input and refetch it afterwards.
-: bs-save  ( -- )  SAVE-INPUT N>R   bs-blk WIPE  bs-blk 1+ WIPE
+: bs-save  ( -- )  bs-blk WIPE  bs-blk 1+ WIPE
    FLUSH  bs-src bs-len bs-blk BSAVE  FLUSH
-   NR> RESTORE-INPUT DROP ;
+;
 
-: bs-load  ( -- )  SAVE-INPUT N>R
+: bs-load  ( -- )
    bs-dst bs-len bs-blk BLOAD  EMPTY-BUFFERS
-   NR> RESTORE-INPUT DROP ;
+;
 
 : bs-peek  ( -- c1 c2 )   \ first byte saved in each block
-   SAVE-INPUT N>R
    bs-blk BLOCK C@   bs-blk 1+ BLOCK C@
-   NR> RESTORE-INPUT DROP ;
+;
 
 
 TESTING BSAVE
@@ -166,3 +165,25 @@ T{ bs-peek  -> 0 4 }T
 TESTING BLOAD
 T{ bs-load  -> }T
 T{ bs-dst bs-diffs  -> 0 }T
+
+
+
+
+
+
+
+TESTING SAVE
+
+\ this should run on restore
+: restore-entry ( -- )
+   WORDS
+   CR ." Successfully RESTOREd the saved environment" CR
+;
+
+' restore-entry   ENTRY !
+T{ bs-blk SAVE -> }T
+
+CR .( Test the restoration by typing the following after )
+CR .( a reset: ) bs-blk . .( RESTORE )
+
+
