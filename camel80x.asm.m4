@@ -3537,19 +3537,20 @@ XREFILL_16K:
 
 ; RC2014 Multitasking ====================
 
-;Z UP!   ( addr -- )                                  set user pointer from TOS
-    head_system(UPSTORE,UP!,docode)
+;: UP!   ( addr -- )                                  set user pointer from TOS
+dnl     head_system(UPSTORE,UP!,docode)
+UPSTORE:
         push bc
         pop iy
         pop bc
         next
 
-;Z UP@   ( -- addr )                                     get user space pointer
-    head_system(UPFETCH,UP@,docode)
-        push bc
-        push iy
-        pop bc
-        next
+dnl ;Z UP@   ( -- addr )                                     get user space pointer
+dnl     head_system(UPFETCH,UP@,docode)
+dnl         push bc
+dnl         push iy
+dnl         pop bc
+dnl         next
 
 
 ;Z <INIT>   ( -- )                                            "init" task state
