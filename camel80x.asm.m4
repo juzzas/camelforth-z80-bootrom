@@ -781,15 +781,15 @@ dnl ;      HERE OVER ALLOT      ( bytes addr )
 dnl ;      SWAP /STACK
 dnl ;   DOES>  ;
 dnl ;    head_system(STACK,STACK:,docolon)
-STACK:
-        call docolon
-        DW CREATE
-        DW CELLS,CELLPLUS,CELLPLUS
-        DW HERE,OVER,ALLOT
-        DW SWOP,SLASHSTACK
-        DW XDOES
-        call dodoes
-        dw EXIT
+dnl STACK:
+dnl         call docolon
+dnl         DW CREATE
+dnl         DW CELLS,CELLPLUS,CELLPLUS
+dnl         DW HERE,OVER,ALLOT
+dnl         DW SWOP,SLASHSTACK
+dnl         DW XDOES
+dnl         call dodoes
+dnl         dw EXIT
 
 ; Push number onto STACK
 ; : >S ( n lifo -- )
@@ -3632,9 +3632,9 @@ INIT_TASK:
 ;: TASK>STATUS ( task-id -- addr ) STATUS U0 - + ;
 
 ;: TASK>ENTRY ( task-id -- addr ) ENTRY U0 - + ;
-TASKTOENTRY:
-        call docolon
-        DW lit,28,PLUS,EXIT
+;TASKTOENTRY:
+;        call docolon
+;        DW lit,28,PLUS,EXIT
 
 ;: START-TASK ( xt task-id -- ) 
 ;    DUP INIT-TASK  TASK>ENTRY !  ;
