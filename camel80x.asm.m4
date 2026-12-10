@@ -1596,7 +1596,7 @@ ESAC2:
 ;    XT WRITE 1024byte block at block number LBN (1 cell)
 ;    XT CAPACITY number of 1024byte blocks (1 cell)
 
-DEFC DRIVECTX_SIZE = 8
+DEFC DRIVECTX_SIZE = 6
 
 
 ;Z DRIVE>READ   ( drive-id -- a-addr' )                      address of READ xt
@@ -1700,11 +1700,19 @@ dnl         DW EXIT
         DW SLICE_ID,STORE,EXIT
 
 ;Z SUBSLICE   ( blk len slice-id -- )       reduce slice to len blocks from blk
-;     DUP >R SLICE>LIMIT !        ( blk ; r: slice-id )
+;\                                                   throws -35 if out of range
+;     >R  2DUP +                  ( blk len end ; r: slice-id )
+;     R@ SLICE>LIMIT @  U> IF  -35 THROW  THEN
+;     R@ SLICE>LIMIT !            ( blk ; r: slice-id )
 ;     R@  BLK2LBN          ( d ; r: slice-id )
 ;     R> SLICE>OFFSET 2!  ;
     head_system(SUBSLICE,SUBSLICE,docolon)
-       DW DUP,TOR,SLICETOLIMIT,STORE
+       DW TOR,TWODUP,PLUS
+       DW RFETCH,SLICETOLIMIT,FETCH,UGREATER
+       DW qbranch,SUBSLICE1
+       DW lit,-35,THROW
+SUBSLICE1:
+       DW RFETCH,SLICETOLIMIT,STORE
        DW RFETCH,BLK2LBN
        DW RFROM,SLICETOOFFSET,TWOSTORE
        DW EXIT
@@ -2534,17 +2542,24 @@ BYTES_TO_READ1:
         DW DROP
         DW EXIT
 
-;Z BLKF>BUFFERIDX   ( blkfile-id -- c-addr )        get buffer index of blkfile
+;: BLKF>BUFFERIDX   ( blkfile-id -- c-addr )        get buffer index of blkfile
+;   DUP BLKF.BLK @  OVER BLKF.SLICE SLICE>LIMIT @  U< 0= IF -35 THROW THEN
 ;   SLICE >R DUP BLK.SLICE  SELECT
 ;   DUP BLKF.BLK @ BLOCK
 ;   SWAP BLKF.OFFSET @ +
 ;   R> SELECT    ;
-    head_system(BLKFTOBUFFERIDX,BLKF>BUFFERIDX,docolon)
+dnl     head_system(BLKFTOBUFFERIDX,BLKF>BUFFERIDX,docolon)
+BLKFTOBUFFERIDX:
+        call docolon
+        DW DUP,CELLPLUS,FETCH,OVER,BLKFTOSLICE,SLICETOLIMIT,FETCH,ULESS
+        DW qbranch,BLKFTOBUFFERIDX1
         DW SLICE,TOR,DUP,BLKFTOSLICE,SELECT
         DW DUP,CELLPLUS,FETCH,BLOCK
         DW SWOP,FETCH,PLUS
         DW RFROM,SELECT
         DW EXIT
+BLKFTOBUFFERIDX1:
+       DW lit,-35,THROW
 
 ;Z BLKF-POSITION   ( blkfile -- d )
 ;    DUP  BLKF.BLK @  OVER BLKF.ORIGIN @  -   1024 M*   ( blkfile-id d )
@@ -2939,8 +2954,9 @@ XSAVEHDR:
         dw CELLPLUS,TOSNAPSHOT
         dw EXIT
 
-;Z SAVE   ( blk -- )                                save internal state to disk
-;    internal-blkfid /BLKF
+;: (SAVE)   ( blk len -- )            save internal state to fenced subslice
+;    0 internal-blkfid /BLKF
+;    internal-blkfid BLKF>SLICE SUBSLICE
 ;    enddict   DP @ enddict -    ( c-addr u  )
 ;    internal-blkfid BLKF>BUFFERIDX DUP B/BLK ERASE   ( c-addr u buffer )
 ;    (SAVEHDR)                   ( c-addr u )
@@ -2948,16 +2964,29 @@ XSAVEHDR:
 ;    BLK_HEADER_SIZE internal-blkfid BLKF.OFFSET !
 ;    internal-blkfid BLKF-PUTCHARS  DROP
 ;    BLKF-FLUSH  ;
-    head(SAVE,SAVE,docolon)
-        dw INTERNAL_BLKFID,SLASHBLKF
+XSAVE:
+        call docolon
+        dw ZERO,INTERNAL_BLKFID,SLASHBLKF
+        dw INTERNAL_BLKFID,BLKFTOSLICE,SUBSLICE
         dw lit,enddict,DP,FETCH,lit,enddict,MINUS
         dw INTERNAL_BLKFID,BLKFTOBUFFERIDX,DUP,B_BLK,ERASE
         dw XSAVEHDR,UPDATE
-        dw SAVE_INPUT,NTOR
         dw lit,BLK_HEADER_SIZE,INTERNAL_BLKFID,STORE
         dw INTERNAL_BLKFID,BLKF_PUTCHARS,DROP
         dw BLKF_FLUSH
+        dw EXIT
+
+;Z SAVE   ( blk len -- )                            save internal state to disk
+;\                                       throws -35 if too small for dictionary
+;    SAVE-INPUT N>R
+;    ['] (SAVE) CATCH
+;    NR> RESTORE-INPUT DROP
+;    THROW  ;
+    head(SAVE,SAVE,docolon)
+        dw SAVE_INPUT,NTOR
+        dw lit,XSAVE,CATCH
         dw NRFROM,RESTORE_INPUT,DROP
+        dw THROW
         dw EXIT
 
 
