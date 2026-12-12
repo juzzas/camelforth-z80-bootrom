@@ -8,11 +8,11 @@ extensions to the kernel:
    1 LOAD
 
 Screen 2 contains a script to load a system that you can then
-save to disk (for example; block 20):
-   2 LOAD   20 SAVE
+save to disk (for example; 15 blocks from block 5):
+   2 LOAD   5 15 SAVE
 
 This can be reloaded using:
-   20 RESTORE
+   5 RESTORE
 
 \ CamelForth BootROM system disk
 
@@ -33,13 +33,13 @@ This can be reloaded using:
 \ CamelForth System generator
 1 LOAD
 TOOLING LOAD
-EDITING LOAD
+\ EDITING LOAD
 TASKING LOAD
 BLKFILING LOAD
-180 LOAD
 \ ASSEMBLING LOAD
 Z80ASSEMBLING LOAD
-FORTH2012 LOAD
+\ FORTH2012 LOAD
 
-\ 20 SAVE
+CR .( Saving dictionary to block 5 )
+5 15 SAVE
 

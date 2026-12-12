@@ -1615,6 +1615,17 @@ DEFC DRIVECTX_SIZE = 6
     head_system(DRIVECTX,DRIVE%,docon)
         DW DRIVECTX_SIZE
 
+;Z /DRIVE ( xt-rd xt-wr xt-cap drive-id -- )          initialise a DRIVE struct
+;    TUCK DRIVE>CAPACITY !
+;    TUCK DRIVE>WRITE !
+;         DRIVE>READ !
+; ;
+     head_system(SLASHDRIVE,/DRIVE,docolon)
+         DW TUCK,DRIVETOCAPACITY,STORE
+         DW TUCK,DRIVETOWRITE,STORE
+         DW DRIVETOREAD,STORE
+         DW EXIT
+
 dnl ;Z DRIVE:  ( xt-read xt-write xt-capacity    "ccc" -- )
 dnl ;\          ( execution: -- drive-id )
 dnl ;\ Create a named DRIVE structure
@@ -1632,6 +1643,7 @@ dnl         DW EXIT
 ;    LIMIT number of blocks (1 cell)
 
 DEFC SLICECTX_SIZE = 8
+DEFC SLICE_BLOCKS = 8192
 
 
 ;Z SLICE>DRIVE   ( slice-id -- a-addr' )                       addr of drive ID
@@ -1650,23 +1662,27 @@ DEFC SLICECTX_SIZE = 8
     head_system(SLICESIZE,SLICE%,docon)
         dw SLICECTX_SIZE
 
+;Z BLKS/SLICE  ( -- u )
+    head_system(BLKSPERSLICE,BLKS/SLICE,docon)
+        dw SLICE_BLOCKS
 
-        DEFC SLICE_BLOCKS = 8192
+
 ;Z RESLICE   ( n slice-id -- )              set n*8MB block offset to slice-id
-;  >R SLICE_BLOCKS UM*                 ( lbn-offset ; slice-id )
+;  FLUSH
+;  >R BLKS/SLICE UM*                 ( lbn-offset ; slice-id )
 ;  2DUP R@ SLICE>DRIVE @ DRIVE>CAPACITY @EXECUTE  ( lbn-offset lbn-offset capacity )
 ;  2OVER 2OVER  D<  IF                            ( lbn-offset lbn-offset capacity )
-;  2SWAP SLICE_BLOCKS M+  DMIN                    ( lbn-offset lbn-end )
+;  2SWAP BLKS/SLICE M+  DMIN                    ( lbn-offset lbn-end )
 ;  2OVER  D-  D>S                                 ( lbn-offset limit )
 ;  R@ SLICE>LIMIT !
 ;  R> SLICE>OFFSET 2!
 ;  ELSE  -257 THROW THEN   ;
     head_system(RESLICE,RESLICE,docolon)
         DW FLUSH
-        DW TOR,lit,SLICE_BLOCKS,UMSTAR
+        DW TOR,BLKSPERSLICE,UMSTAR
         DW TWODUP,RFETCH,SLICETODRIVE,FETCH,DRIVETOCAPACITY,FETCHEXECUTE
         DW TWOOVER,TWOOVER,DLESS,qbranch,SLICE1
-        DW TWOSWAP,lit,SLICE_BLOCKS,MPLUS
+        DW TWOSWAP,BLKSPERSLICE,MPLUS
         DW DMIN
         DW TWOOVER,DMINUS,DROP
         DW RFETCH,SLICETOLIMIT,STORE
@@ -1675,7 +1691,7 @@ SLICE1:
         DW lit,-257,THROW
         DW EXIT
 
-;Z /SLICE   ( drive-id n c-addr -- )                   initialise slice context
+;Z /SLICE   ( drive-id n slice-id -- )                 initialise slice context
 ;      TUCK TWOSWAP !   ( n slice-id )
 ;      RESLICE   ;
     head_system(SLASHSLICE,/SLICE,docolon)
@@ -1700,9 +1716,9 @@ dnl         DW EXIT
         DW SLICE_ID,STORE,EXIT
 
 ;Z SUBSLICE   ( blk len slice-id -- )       reduce slice to len blocks from blk
-;\                                                   throws -35 if out of range
+;\                                                  throws -257 if out of range
 ;     >R  2DUP +                  ( blk len end ; r: slice-id )
-;     R@ SLICE>LIMIT @  U> IF  -35 THROW  THEN
+;     R@ SLICE>LIMIT @  U> IF  -257 THROW  THEN
 ;     R@ SLICE>LIMIT !            ( blk ; r: slice-id )
 ;     R@  BLK2LBN          ( d ; r: slice-id )
 ;     R> SLICE>OFFSET 2!  ;
@@ -1710,7 +1726,7 @@ dnl         DW EXIT
        DW TOR,TWODUP,PLUS
        DW RFETCH,SLICETOLIMIT,FETCH,UGREATER
        DW qbranch,SUBSLICE1
-       DW lit,-35,THROW
+       DW lit,-257,THROW
 SUBSLICE1:
        DW RFETCH,SLICETOLIMIT,STORE
        DW RFETCH,BLK2LBN
@@ -1765,13 +1781,15 @@ CFLASH_INIT:
 
 
 EXTERN cflash_identify
-;Z /CFLASH   ( -- drive-id )                initialise the Compact Flash driver
+;: /CFLASH   ( -- drive-id )                initialise the Compact Flash driver
 ;   clash_init CALL    ( ior )
 ;   IF
 ;       ." CFLASH OK"
 ;       CF-DRIVE-ID
 ;   ELSE ." NO CFLASH" 0 THEN ;
-    head_system(SLASHCFLASH,/CFLASH,docolon)
+dnl ;    head_system(SLASHCFLASH,/CFLASH,docolon)
+SLASHCFLASH:
+        call docolon
         dw CFLASH_INIT
         dw qbranch,SLASHCFLASH1
         dw XSQUOTE
@@ -1803,8 +1821,10 @@ CFLASH_IDENTIFY:
         next
 
 
-;Z CF-CAPACITY   ( -- ud )                Fetch Compact Flash capacity (blocks)
-    head_system(CF_CAPACITY,CF-CAPACITY,docolon)
+;: CF-CAPACITY   ( -- ud )                Fetch Compact Flash capacity (blocks)
+dnl ;    head_system(CF_CAPACITY,CF-CAPACITY,docolon)
+CF_CAPACITY:
+        call docolon
         dw lit,512,HERE,PLUS,DUP,TOR,CFLASH_IDENTIFY
         dw ZEROEQUAL,qbranch,CF_CAPACITY_ERR
         dw RFETCH,lit,120,PLUS,FETCH      ; low word of max LBA (sectors)
@@ -1823,12 +1843,13 @@ CF_CAPACITY_DATA:
 SECTION code_16k
 
 EXTERN cflash_read_block
-;Z CF-BLOCK-READ   ( lbn-l lbn-h adrs -- ior )
+;: CF-BLOCK-READ   ( lbn-l lbn-h adrs -- ior )
 ;\                                            Compact Flash read 1024byte block
 ; Reads 1024byte logical block number 'lbn' (two consecutive 512byte
 ; sectors) from the Compact Flash card into memory at 'adrs'.
 ; ior is -33 on failure.
-    head_system(CF_BLOCK_READ,CF-BLOCK-READ,docode)
+dnl ;    head_system(CF_BLOCK_READ,CF-BLOCK-READ,docode)
+CF_BLOCK_READ:
         push bc
         exx
         pop hl    ; read buffer_ptr from TOS
@@ -1846,12 +1867,13 @@ EXTERN cflash_read_block
 
 
 EXTERN cflash_write_block
-;Z CF-BLOCK-WRITE   ( lbn-l lbn-h adrs -- ior )
+;: CF-BLOCK-WRITE   ( lbn-l lbn-h adrs -- ior )
 ;\                                           Compact Flash write 1024byte block
 ; Writes 1024byte logical block number 'lbn' (two consecutive 512byte
 ; sectors) to the Compact Flash card from memory at 'adrs'.
 ; ior is -34 on failure.
-    head_system(CF_BLOCK_WRITE,CF-BLOCK-WRITE,docode)
+dnl ;    head_system(CF_BLOCK_WRITE,CF-BLOCK-WRITE,docode)
+CF_BLOCK_WRITE:
         push bc
         exx
         pop hl    ; read buffer_ptr from TOS
@@ -2714,19 +2736,21 @@ XBLOCK:
         dw SCR,FETCH,BLOCK
         dw EXIT
 
-;Z (LINE)   ( line# -- c-addr )                       address of line# in block
+;: (LINE)   ( line# -- c-addr )                       address of line# in block
 ;     C/L * (BLOCK) + ;
-    head_system(XLINE,(LINE),docolon)
+dnl ;    head_system(XLINE,(LINE),docolon)
+XLINE:
+        call docolon
         dw C_L,STAR,XBLOCK,PLUS
         dw EXIT
 
-;Z TYPE$   ( c-addr +n -- )                   type line of printable characters
+;Z TYPE$   ( c-addr +n -- )                   TYPE line of printable characters
 ;   ?DUP IF
 ;     OVER + SWAP DO I C@
 ;       DUP PRINTABLE? INVERT IF DROP [CHAR] . THEN EMIT
 ;     LOOP
 ;   ELSE DROP THEN ;
-    head_system(TYPESTRING,TYPE$,docolon)
+    head(TYPESTRING,TYPE$,docolon)
         DW QDUP,qbranch,TYPS4
         DW OVER,PLUS,SWOP,xdo
 TYPS3:  DW II,CFETCH
@@ -2740,16 +2764,20 @@ TYPS2:  DW EMIT
 TYPS4:  DW DROP
 TYPS5:  DW EXIT
 
-;Z LL   ( line# -- )                                            List Line line#
+;: LL   ( line# -- )                                            List Line line#
 ;     (LINE) C/L TYPE CR ;
-    head_system(LL,LL,docolon)
+dnl ;    head_system(LL,LL,docolon)
+LL:
+        call docolon
         dw XLINE,C_L,TYPESTRING,CR
         dw EXIT
 
 
-;Z (LIST)   ( -- )                                      runtime for list screen
+;: (LIST)   ( -- )                                      runtime for list screen
 ;       L/B 0 DO I 2 .R SPACE I LL LOOP    ;
-    head_system(XLIST,(LIST),docolon)
+dnl ;    head_system(XLIST,(LIST),docolon)
+XLIST:
+        call docolon
         dw L_B,ZERO,xdo
 XLIST1:
         dw II,lit,2,DOTR,SPACE,II,LL,xloop,XLIST1
