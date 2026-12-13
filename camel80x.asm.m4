@@ -58,6 +58,11 @@ SECTION code_16k
     head(ENTRY,ENTRY,douser)
         dw 28
 
+;Z SOURCE-SLICE-ID  ( -- a-addr )
+;  32 USER SOURCE-SLICE-ID
+    head(SOURCE_SLICE_ID,SOURCE-SLICE-ID,douser)
+        dw 32
+
 ;Z LINK   ( -- a-addr )                      link to following round-robin task
 ;  36 USER LINK
     head(LINK,LINK,douser)
@@ -3479,12 +3484,12 @@ dnl         DW EXIT
 DEFAULT_GETPOS:
         call docolon
         DW BLK,FETCH
-        DW SLICE
+        DW SOURCE_SLICE_ID,FETCH
         DW EXIT
 
 DEFAULT_SETPOS:
         call docolon
-        DW SELECT
+        DW SOURCE_SLICE_ID,STORE
         DW BLK,STORE
         DW EXIT
 
@@ -3744,6 +3749,7 @@ SLASH16KROM:
         call docolon
         DW NINIT,PLUSUSERPTR,STORE
         DW U0,LINK,STORE
+        DW ZERO,SOURCE_SLICE_ID,STORE
         DW lit,XWAKE,U0,STORE
         DW ZERO,lit,ramtop_ptr,STORE
         DW ZERO,LOCALS_WID,STORE
