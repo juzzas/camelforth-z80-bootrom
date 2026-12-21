@@ -2252,14 +2252,14 @@ dnl
 dnl         DW lit,DOTBLKCTX,BLKCTX_STACK,STACK_MAP
 dnl         DW EXIT
 
-;: (BUFFER)      n -- ctx f  get buffer context true if new
-;     DUP BLKLIMIT U< IF
-;        SLICE GET-BLKCTX  ( ctx f )
+;: (BUFFER)      ( n slice-id -- ctx f ) get buffer context true if new
+;     2DUP SLICE>LIMIT @ U< IF
+;        GET-BLKCTX  ( ctx f )
 ;     ELSE  -35 THROW THEN ;
 XBUFFER:
         call docolon
-        dw DUP,BLKLIMIT,ULESS,qbranch,XBUFFER1
-        dw SLICE,GET_BLKCTX
+        dw TWODUP,SLICETOLIMIT,FETCH,ULESS,qbranch,XBUFFER1
+        dw GET_BLKCTX
         dw EXIT
 XBUFFER1:
         dw lit,-35,THROW
@@ -2267,12 +2267,12 @@ XBUFFER1:
 
 
 ;C BUFFER   ( n -- addr )                                   push buffer address
-;   (BUFFER)          ( ctx f )
+;   SLICE (BUFFER)          ( ctx f )
 ;   IF  DUP BLKCTX>BUFFER B/BLK ERASE  THEN
 ;   DUP CURRENT-BLKCTX !
 ;   BLKCTX>BUFFER  ;
     head(BUFFER,BUFFER,docolon)
-        dw XBUFFER
+        dw SLICE,XBUFFER
         dw qbranch,BUFFER1
         dw DUP,BLKCTXTOBUFFER,B_BLK,ERASE
 BUFFER1:
@@ -2281,12 +2281,12 @@ BUFFER1:
         dw EXIT
 
 ;C BLOCK   ( n -- addr )                                             load block
-;   (BUFFER)           ( ctx f )
+;   SLICE (BUFFER)           ( ctx f )
 ;   IF  DUP BLKCTX-READ  THEN
 ;   DUP CURRENT-BLKCTX !
 ;   BLKCTX>BUFFER   ;
     head(BLOCK,BLOCK,docolon)
-        dw XBUFFER
+        dw SLICE,XBUFFER
         dw qbranch,BLOCK1
         dw DUP,BLKCTX_READ
 BLOCK1:
