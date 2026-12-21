@@ -2347,16 +2347,16 @@ LOAD_REFETCH:
         DW EXIT
 
 ;: LOAD-REFILL  ( -- flag )
-;  BLK @  BLKLIMIT  U< IF
+;  BLK @  SOURCE-SLICE-ID @ SLICE>LIMIT @ U< IF
 ;    1 BLK +!
-;    BLK @ BLOCK  B/BLK   'SOURCE 2!  0 >IN !
+;    LOAD-REFETCH   0 >IN !
 ;    TRUE
 ;  ELSE
 ;    FALSE
 ;  THEN   ;
 LOAD_REFILL:
         call docolon
-        dw BLK,FETCH,BLKLIMIT,ULESS,qbranch,LOAD_REFILL1
+        dw BLK,FETCH,SOURCE_SLICE_ID,FETCH,SLICETOLIMIT,FETCH,ULESS,qbranch,LOAD_REFILL1
         dw lit,1,BLK,PLUSSTORE
         dw LOAD_REFETCH
         dw ZERO,TOIN,STORE
