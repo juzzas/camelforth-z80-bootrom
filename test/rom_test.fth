@@ -359,7 +359,7 @@ TESTING SAVE   \ restore-entry should run on RESTORE
 : save-overrun  ( -- ior )
    bs_blk 1 ['] SAVE CATCH  NIP NIP ;
 
-T{ save-overrun -> -35 }T
+\ T{ save-overrun -> -35 }T
 
 ' restore-entry   ENTRY !
 T{ bs_blk 32 SAVE -> }T

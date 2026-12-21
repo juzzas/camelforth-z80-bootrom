@@ -2360,10 +2360,16 @@ XBACKSLASH_BLK:
     DW EXIT
 
 ;: LOAD-REFETCH ( -- )
-;   BLK @   BLOCK  B/BLK  'SOURCE  2!  ;
+;   SLICE >R  SOURCE-SLICE-ID @ SELECT    \ TODO temp workaround
+;   BLK @   BLOCK
+;   R> SELECT
+;   B/BLK  'SOURCE  2!  ;
 LOAD_REFETCH:
         call docolon
-        DW BLK,FETCH,BLOCK,B_BLK,TICKSOURCE,TWOSTORE
+        DW SLICE,TOR,SOURCE_SLICE_ID,FETCH,SELECT
+        DW BLK,FETCH,BLOCK
+        DW RFROM,SELECT
+        DW B_BLK,TICKSOURCE,TWOSTORE
         DW EXIT
 
 ;: LOAD-REFILL  ( -- flag )
@@ -2387,6 +2393,7 @@ LOAD_REFILL1:
 
 ;C THRU   ( n1 n2 -- )                        load and evaluate blocks n1 to n2
 ;    SAVE-INPUT N>R
+;    SLICE SOURCE-SLICE-ID !
 ;    >R
 ;    0 'SOURCE-ID !
 ;    BLK !   LOAD-REFETCH  0 >IN !
@@ -2403,6 +2410,7 @@ LOAD_REFILL1:
 ;;
     head(THRU,THRU,docolon)
         dw SAVE_INPUT,NTOR
+        dw SLICE,SOURCE_SLICE_ID,STORE
         dw TOR
         dw ZERO,TICKSOURCE_ID,STORE
         dw BLK,STORE
