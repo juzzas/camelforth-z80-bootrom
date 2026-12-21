@@ -2363,9 +2363,9 @@ LOAD_REFILL:
 LOAD_REFILL1:
         dw FALSE,EXIT
 
-;C THRU   ( n1 n2 -- )                        load and evaluate blocks n1 to n2
+;: (THRU)   ( n1 n2 slice-id -- )                load and evaluate blocks n1 to n2
 ;    SAVE-INPUT N>R
-;    SLICE SOURCE-SLICE-ID !
+;    SOURCE-SLICE-ID !
 ;    >R
 ;    0 'SOURCE-ID !
 ;    BLK !   LOAD-REFETCH  0 >IN !
@@ -2380,29 +2380,37 @@ LOAD_REFILL1:
 ;    R> DROP
 ;    NR> RESTORE-INPUT DROP
 ;;
-    head(THRU,THRU,docolon)
+XTHRU:
+        call docolon
         dw SAVE_INPUT,NTOR
-        dw SLICE,SOURCE_SLICE_ID,STORE
+        dw SOURCE_SLICE_ID,STORE
         dw TOR
         dw ZERO,TICKSOURCE_ID,STORE
         dw BLK,STORE
         dw LOAD_REFETCH
         dw ZERO,TOIN,STORE
-xloader1:
+XTHRU1:
         dw INTERPRET
-        dw BLK,FETCH,RFETCH,LESS,qbranch,xloader2
+        dw BLK,FETCH,RFETCH,LESS,qbranch,XTHRU2
         dw LOAD_REFILL
-        dw branch,xloader3
+        dw branch,XTHRU3
 
-xloader2:
+XTHRU2:
         dw FALSE
 
-xloader3:
-        dw ZEROEQUAL,qbranch,xloader1
+XTHRU3:
+        dw ZEROEQUAL,qbranch,XTHRU1
 
         dw RFROM,DROP
         dw NRFROM,RESTORE_INPUT,DROP
         dw EXIT
+
+;C THRU   ( n1 n2 )                           load and evaluate blocks n1 to n2
+;   SLICE (THRU)  ;
+    head(THRU,THRU,docolon)
+        dw SLICE,XTHRU
+        dw EXIT
+
 
 ;C LOAD   ( blk -- )                                    load and evaluate block
 ;   DUP THRU  ;
@@ -2411,7 +2419,11 @@ xloader3:
         dw EXIT
 
 ;Z ?LOAD   ( blk f -- )                         load and evaluate block if true
-;   DUP THRU  ;
+;   IF
+;      DUP THRU
+;   ELSE
+;      DROP
+;   THEN ;
     head(QLOAD,?LOAD,docolon)
         dw qbranch,QLOAD1
         dw LOAD,EXIT
