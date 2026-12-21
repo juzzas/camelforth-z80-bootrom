@@ -2437,11 +2437,13 @@ QLOAD1: dw DROP
         dw EXIT
 
 ;C +THRU   ( n1 n2 -- )                            load blocks BLK+n1 to BLK+n2
-;     OVER - 1+ SWAP BLK @ + SWAP (LOAD) ;
+;     BLK @
+;     TUCK + >R + R>
+;     SOURCE-SLICE-ID @  (THRU)
     head(PLUSTHRU,+THRU,docolon)
-        dw BLK,FETCH,PLUS,SWOP
-        dw BLK,FETCH,PLUS,SWOP
-        dw THRU
+        dw BLK,FETCH
+        dw TUCK,PLUS,TOR,PLUS,RFROM
+        dw SOURCE_SLICE_ID,FETCH,XTHRU
         dw EXIT
 
 dnl ;C COPY   n1 n2 --                          copy block n1 to n2
