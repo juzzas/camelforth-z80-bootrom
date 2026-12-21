@@ -1598,8 +1598,11 @@ ESAC2:
 ; DRIVECTX structure
 ;   Each context struct is drive device "driver"
 ;    XT READ 1024byte block at block number LBN (1 cell)
+;       ( lbn-l lbn-h adrs -- ior )
 ;    XT WRITE 1024byte block at block number LBN (1 cell)
+;       ( lbn-l lbn-h adrs -- ior )
 ;    XT CAPACITY number of 1024byte blocks (1 cell)
+;       ( -- ud )
 
 DEFC DRIVECTX_SIZE = 6
 
@@ -1643,7 +1646,7 @@ dnl         DW EXIT
 
 ; SLICECTX structure
 ;   Each context struct is drive device "driver"
-;    DRIVE-ID sector (1 cell)
+;    DRIVE-ID  (1 cell)
 ;    BLOCK OFFSET  (2 cells)
 ;    LIMIT number of blocks (1 cell)
 
@@ -1741,16 +1744,6 @@ SUBSLICE1:
 
 ; SLICE/DRIVE helpers ==========================
 
-
-SECTRDVEC:
-        call docolon
-        dw SLICE,SLICETODRIVE,FETCH,DRIVETOREAD
-        dw EXIT
-
-SECTWRVEC:
-        call docolon
-        dw SLICE,SLICETODRIVE,FETCH,DRIVETOWRITE
-        dw EXIT
 
 BLKLIMIT:
         call docolon
@@ -2058,36 +2051,41 @@ BLKCTX_RESET:
         dw BLKCTX_NOTDIRTY
         dw EXIT
 
-;: BLKCTX>BSA   ( blkctx -- blk slice adrs )
+;: BLKCTX>DRIVE-XFER   ( ctx -- lbn-l lbn-h addrs drive-id )
+;\     takes the blkctx and creates paramaters for DRIVE>WRITE/DRIVE>READ
 ;   DUP >R  BLKCTX>BLOCK @
-;   R@ BLKCTX>SLICE @
-;   R>  BLKCTX>BUFFER
+;   R@ BLKCTX>SLICE @   ( blk slice-id ; r: ctx )
+;   DUP >R   BLK2LBN    ( lbn-l lbn-h ; r: ctx slice-id )
+;   R>  SLICE>DRIVE  @  ( lbn-l lbn-h drive-id ; r: ctx )
+;   R>  BLKCTX>BUFFER  SWAP
 ;;
-BLKCTXTOBSA:
+BLKCTXTODRIVE_XFER:
         call docolon
         DW DUP,TOR,BLKCTXTOBLOCK,FETCH
         DW RFETCH,BLKCTXTOSLICE,FETCH
-        DW RFROM,BLKCTXTOBUFFER
+        DW DUP,TOR,BLK2LBN
+        DW RFROM,SLICETODRIVE,FETCH
+        DW RFROM,BLKCTXTOBUFFER,SWOP
         DW EXIT
 
 ;: BLKCTX-READ  ( ctx -- )          \ read data into buffer
 ;   DUP BLKCTX-NOTDIRTY
-;   BLKCTX>BSA BLOCK-READ
+;   BLKCTX>DRIVE-XFER DRIVE>READ @EXECUTE THROW
 ;;
 BLKCTX_READ:
         call docolon
         dw DUP,BLKCTX_NOTDIRTY
-        dw BLKCTXTOBSA,BLOCK_READ
+        dw BLKCTXTODRIVE_XFER,DRIVETOREAD,FETCHEXECUTE,THROW
         dw EXIT
 
 ;: BLKCTX-WRITE  ( ctx -- )         \ write buffer to disk
 ;   DUP BLKCTX-NOTDIRTY
-;   BLKCTX>BSA BLOCK-WRITE
+;   BLKCTX>DRIVE-XFER DRIVE>WRITE @EXECUTE THROW
 ;;
 BLKCTX_WRITE:
         call docolon
         dw DUP,BLKCTX_NOTDIRTY
-        dw BLKCTXTOBSA,BLOCK_WRITE
+        dw BLKCTXTODRIVE_XFER,DRIVETOWRITE,FETCHEXECUTE,THROW
         dw EXIT
 
 ;: BLKCTX-?FLUSH  ( ctx -- )         \ flush blkctx to disk
@@ -2253,30 +2251,6 @@ dnl         DW BLKCTX_STACK,UDOT
 dnl 
 dnl         DW lit,DOTBLKCTX,BLKCTX_STACK,STACK_MAP
 dnl         DW EXIT
-
-;: BLOCK-READ  ( blk slice-id adrs -- )  Compact Flash read BLK and SLICE-ID
-; Reads the block from the Compact Flash card into memory
-; address found at 'adrs'. 'slice-id' and 'blk' are the disk
-; and block numbers respectively
-;     >R BLK2LBN R>        ( LBN-L LBN-H adrs )
-;     drive-read-xt EXECUTE  THROW     ( )
-;     EXIT
-BLOCK_READ:
-        call docolon
-        dw TOR,BLK2LBN,RFROM            ; convert block to LBN
-        dw SECTRDVEC,FETCHEXECUTE,THROW
-        dw EXIT
-
-;: BLOCK-WRITE  ( blk slice-id adrs -- )  Compact Flash write BLK and SLICE-ID
-; Writes the block to the Compact Flash card from memory
-; address found at 'adrs'. 'slice-id' and 'blk' are the disk
-; and block numbers respectively
-BLOCK_WRITE:
-        call docolon
-        dw TOR,BLK2LBN,RFROM            ; convert block to LBN
-        dw SECTWRVEC,FETCHEXECUTE,THROW
-        dw EXIT
-
 
 ;: (BUFFER)      n -- ctx f  get buffer context true if new
 ;     DUP BLKLIMIT U< IF
