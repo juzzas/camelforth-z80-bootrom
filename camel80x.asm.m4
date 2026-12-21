@@ -2538,7 +2538,7 @@ QSET_BLKFILE1:
         DW EXIT
 
 ;: bytes-to-read  ( u blkfile-id -- u' )   
-;   BLKF.OFFSET @  B/BLK  SWAP -    \ bytes left in blk
+;   BLKF>OFFSET @  B/BLK  SWAP -    \ bytes left in blk
 ;   2DUP U>   IF SWAP THEN DROP  ;  \ bytes to read -- get MIN
 BYTES_TO_READ:
         call docolon
@@ -2550,23 +2550,18 @@ BYTES_TO_READ1:
         DW EXIT
 
 ;: BLKF>BUFFERIDX   ( blkfile-id -- c-addr )        get buffer index of blkfile
-;   DUP BLKF.BLK @  OVER BLKF.SLICE SLICE>LIMIT @  U< 0= IF -35 THROW THEN
-;   SLICE >R DUP BLK.SLICE  SELECT
-;   DUP BLKF.BLK @ BLOCK
-;   SWAP BLKF.OFFSET @ +
-;   R> SELECT    ;
+;   DUP BLKF>BLK @  OVER BLKF>SLICE  (BLOCK)  ( blkfile-id ctx )
+;   DUP CURRENT-BLKCTX !
+;   BLKCTX>BUFFER
+;   SWAP BLKF>OFFSET @ +  ;
 dnl     head_system(BLKFTOBUFFERIDX,BLKF>BUFFERIDX,docolon)
 BLKFTOBUFFERIDX:
         call docolon
-        DW DUP,CELLPLUS,FETCH,OVER,BLKFTOSLICE,SLICETOLIMIT,FETCH,ULESS
-        DW qbranch,BLKFTOBUFFERIDX1
-        DW SLICE,TOR,DUP,BLKFTOSLICE,SELECT
-        DW DUP,CELLPLUS,FETCH,BLOCK
+        DW DUP,BLKFTOBLK,FETCH,OVER,BLKFTOSLICE,XBLOCK
+        DW DUP,CURRENT_BLKCTX,STORE
+        DW BLKCTXTOBUFFER
         DW SWOP,FETCH,PLUS
-        DW RFROM,SELECT
         DW EXIT
-BLKFTOBUFFERIDX1:
-       DW lit,-35,THROW
 
 ;Z BLKF-POSITION   ( blkfile -- d )
 ;    DUP  BLKF.BLK @  OVER BLKF.ORIGIN @  -   1024 M*   ( blkfile-id d )
@@ -2681,20 +2676,17 @@ XBLKF_DOCHARS2:
 ;Z BLKF-DOCHARS   ( c-addr u blkfile-id f -- u )  put u chars to blkfile stream
 ;   BLKF-RW-FLAG !
 ;   DUP  ?SET-BLKFILE
-;   SLICE >R  DUP  BLKF.SLICE SELECT
-;   OVER >R              ( c-addr u blkfile-id    r: slice-id u )
-;   (BLKF-DOCHARS)      ( c-addr' u'   r: slice-id u )
+;   OVER >R              ( c-addr u blkfile-id    r: u )
+;   (BLKF-DOCHARS)      ( c-addr' u'   r: u )
 ;   NIP  R>   SWAP -          \ return characters read
-;   R> SELECT  ;
+;;
 BLKF_DOCHARS:
         call docolon
         DW BLKF_RW_FLAG,STORE
         DW DUP,QSET_BLKFILE
-        DW SLICE,TOR,DUP,BLKFTOSLICE,SELECT
         DW OVER,TOR
         DW XBLKF_DOCHARS
         DW NIP,RFROM,SWOP,MINUS
-        DW RFROM,SELECT
         DW EXIT
 
 ;Z BLKF-PUTCHARS   ( c-addr u blkfile-id -- u )   put u chars to blkfile stream
