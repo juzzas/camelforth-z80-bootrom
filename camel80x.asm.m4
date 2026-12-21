@@ -1744,12 +1744,6 @@ SUBSLICE1:
 
 ; SLICE/DRIVE helpers ==========================
 
-
-BLKLIMIT:
-        call docolon
-        dw SLICE,SLICETOLIMIT,FETCH
-        dw EXIT
-
 ;: BLK2LBN   ( blk slice-id -- LBN-L LBN-H )
 ;   SLICE>OFFSET  >R
 ;   S>D       ( LBN-L LBN-H )
@@ -2716,19 +2710,12 @@ BLKF_DOCHARS:
 
 ; RC2014 EXTENSION (SCREENS) ====================
 
-;: (BLOCK)                 -- a-addr  load block in SCR
-;     SCR @ BLOCK ;
-XBLOCK:
-        call docolon
-        dw SCR,FETCH,BLOCK
-        dw EXIT
-
 ;: (LINE)   ( line# -- c-addr )                       address of line# in block
-;     C/L * (BLOCK) + ;
+;     C/L * SCR @ BLOCK  + ;
 dnl ;    head_system(XLINE,(LINE),docolon)
 XLINE:
         call docolon
-        dw C_L,STAR,XBLOCK,PLUS
+        dw C_L,STAR,SCR,FETCH,BLOCK,PLUS
         dw EXIT
 
 ;Z TYPE$   ( c-addr +n -- )                   TYPE line of printable characters
