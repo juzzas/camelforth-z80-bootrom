@@ -317,22 +317,21 @@ T{ 7 BUFFER DROP  drv_rd# @        -> 1 }T       \ BUFFER never reads
 
 current-slice SELECT
 
-
 TESTING BLOCK and FLUSH IOR
 
 dsl SELECT
 
 EMPTY-BUFFERS      -33 drv_ior !
-CR .( 1 )
-\ T{ 9  ' BLOCK CATCH NIP      -> -33 }T
-CR .( 2 )
+T{ 9  ' BLOCK CATCH NIP      -> -33 }T
+
 0 drv_ior !  9 BUFFER DROP UPDATE  -34 drv_ior !
-CR .( 3 )
-\ T{ ' FLUSH CATCH             -> -34 }T
-CR .( 4 )
+T{ ' FLUSH CATCH             -> -34 }T
+
 0 drv_ior !  EMPTY-BUFFERS
-CR .( 5 )
 current-slice SELECT
+
+
+
 
 TESTING BLOCK with SUBSLICE
 
