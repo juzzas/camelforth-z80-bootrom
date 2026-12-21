@@ -2102,58 +2102,58 @@ BLKCTX_QFLUSH:
 FLUSH1:
         dw DROP,EXIT
 
-;: BLKCTX-MATCH   ( blk ctx -- f )
-;   TUCK BLKCTX>BLOCK @ =   ( ctx f )
-;   SWAP BLKCTX>SLICE @  SLICE =  AND
+;: BLKCTX-MATCH   ( blk slice-id ctx -- f )
+;   TUCK BLKCTX>SLICE @ =   ( blk ctx f )
+;   -ROT BLKCTX>BLOCK @ =  AND
 ;;
 BLKCTX_MATCH:
         call docolon
-        DW TUCK,BLKCTXTOBLOCK,FETCH,EQUAL
-        DW SWOP,BLKCTXTOSLICE,FETCH,SLICE,EQUAL
+        DW TUCK,BLKCTXTOSLICE,FETCH,EQUAL
+        DW MINUSROT,BLKCTXTOBLOCK,FETCH,EQUAL
         DW AND
         DW EXIT
 
-;: FIND-BLKCTX-INDEX   ( blk -- n true | false )
-;   0      ( blk index )
+;: FIND-BLKCTX-INDEX   ( blk slice-id -- n true | false )
+;   0 -ROT     ( index blk slice-id )
 ;   BLKCTX-STACK  STACK-BOUNDS ?DO
-;      OVER  I @  BLKCTX-MATCH  ( blk index f )  IF
-;         NIP TRUE UNLOOP EXIT
+;      2DUP  I @  BLKCTX-MATCH  ( index blk sice-id f )  IF
+;         2DROP TRUE UNLOOP EXIT
 ;      THEN
-;      1+
-;   CELL +LOOP 
-;   2DROP FALSE
+;      ROT 1+ -ROT
+;   CELL +LOOP
+;   2DROP DROP FALSE
 ;;
 FIND_BLKCTX_INDEX:
         call docolon
-        DW ZERO
+        DW ZERO,MINUSROT
         DW BLKCTX_STACK,STACK_BOUNDS,xdo
 FBI1:
-        DW OVER,II,FETCH,BLKCTX_MATCH,qbranch,FBI2
-        DW NIP,TRUE,UNLOOP,EXIT
+        DW TWODUP,II,FETCH,BLKCTX_MATCH,qbranch,FBI2
+        DW TWODROP,TRUE,UNLOOP,EXIT
 FBI2:
-        DW ONEPLUS
+        DW ROT,ONEPLUS,MINUSROT
         DW CELL,xplusloop,FBI1
-        DW TWODROP,FALSE
+        DW TWODROP,DROP,FALSE
         DW EXIT
 
-;: BLKCTX-SET  ( blk ctx -- )
-;   SLICE OVER BLKCTX>SLICE !
+;: BLKCTX-SET  ( blk slice-id ctx -- )
+;   TUCK BLKCTX>SLICE !
 ;   BLKCTX>BLOCK !
 ;;
 BLKCTX_SET:
         call docolon
-        DW SLICE,OVER,BLKCTXTOSLICE,STORE
+        DW TUCK,BLKCTXTOSLICE,STORE
         DW BLKCTXTOBLOCK,STORE
         DW EXIT
 
 
-;: GET-BLKCTX  ( blk -- ctx f )     \ get blkctx, true if new allocation
-;   DUP FIND-BLKCTX-INDEX  ( blk [index] f )
-;   IF   ( blk index )
-;      NIP                         \ drop blk number
+;: GET-BLKCTX  ( blk slice-id -- ctx f )     \ get blkctx, true if new allocation
+;   2DUP FIND-BLKCTX-INDEX  ( blk slice-id [index] f )
+;   IF   ( blk slice-id index )
+;      NIP NIP                     \ drop blk number and slice
 ;      BLKCTX-STACK STACK-ROLL     \ roll found context to top
 ;      BLKCTX-MRU FALSE
-;   ELSE  ( blk )
+;   ELSE  ( blk slice-id )
 ;      BLKCTX-STACK STACK-DEPTH 1-   \ roll LRU context to top
 ;      BLKCTX-STACK STACK-ROLL
 ;      BLKCTX-MRU BLKCTX-?FLUSH    \ flush if needs be
@@ -2164,9 +2164,9 @@ BLKCTX_SET:
 ;;
 GET_BLKCTX:
         call docolon
-        DW DUP,FIND_BLKCTX_INDEX
+        DW TWODUP,FIND_BLKCTX_INDEX
         DW qbranch,GET_BLKCTX1
-        DW NIP
+        DW NIP,NIP
         DW BLKCTX_STACK,STACK_ROLL
         DW BLKCTX_MRU,FALSE
         DW EXIT
@@ -2254,12 +2254,12 @@ dnl         DW EXIT
 
 ;: (BUFFER)      n -- ctx f  get buffer context true if new
 ;     DUP BLKLIMIT U< IF
-;        GET-BLKCTX  ( ctx f )
+;        SLICE GET-BLKCTX  ( ctx f )
 ;     ELSE  -35 THROW THEN ;
 XBUFFER:
         call docolon
         dw DUP,BLKLIMIT,ULESS,qbranch,XBUFFER1
-        dw GET_BLKCTX
+        dw SLICE,GET_BLKCTX
         dw EXIT
 XBUFFER1:
         dw lit,-35,THROW
