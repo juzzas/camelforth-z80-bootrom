@@ -7,7 +7,7 @@ CR .( CamelForth BootROM unit tests  )
 
 DECIMAL FORTH DEFINITIONS
 
-1 23 +THRU
+1 27 +THRU
 
 CR .( CamelForth BootROM unit tests complete )
 CR .( Errors: ) #ERRORS @ . CR
@@ -342,13 +342,77 @@ T{ 0 BLOCK DROP  drv_lbn 2@             -> 8194. }T
 
 current-slice SELECT  EMPTY-BUFFERS
 
+
+
+
+
+
+
+
+TESTING LOAD-REFILL at slice limit
+VARIABLE lr_xt   VARIABLE lr_seen   VARIABLE lr_flag
+: lr-hook   lr_xt @ EXECUTE ;
+
+\ every read "block" holds the source line "lr-hook"
+: lr-read  ( lbn-l lbn-h adrs -- ior )
+   NIP NIP  DUP B/BLK BLANK
+   S" lr-hook" ROT SWAP MOVE  1 drv_rd# +!  0 ;
+
+: lr-thru ( n1 n2 -- ior )
+   ['] THRU CATCH DUP IF NIP NIP THEN ;
+
+: lr-load ( n -- ior )
+   ['] LOAD CATCH DUP IF NIP THEN ;
+
+
+\ create subslice with 4 blocks
+' lr-read drv DRIVE>READ !
+20000. drv_cap 2!   1 dsl RESLICE   0 4 dsl SUBSLICE
+dsl SELECT  EMPTY-BUFFERS
+
+: lr-note   1 BLK @ LSHIFT  lr_seen @ OR  lr_seen ! ;
+' lr-note lr_xt !
+
+0 lr_seen !
+T{ 1 3 lr-thru  lr_seen @ -> 0 14 }T  \ in range
+
+0 lr_seen !
+T{ 1 9 lr-thru  lr_seen @ -> 0 14 }T   \ hits limit
+
+
+
+TESTING REFILL in the last block returns FALSE
+
+: lr-last   BLK @ 3 = IF REFILL lr_flag ! THEN ;
+
+' lr-last lr_xt !  1 lr_flag !
+
+T{ 3 lr-load  lr_flag @ -> 0 FALSE }T
+
+
+
+
+
+
+
+
+
+TESTING REFILL before the last block still advances
+
+: lr-next
+   BLK @ 2 = IF
+      REFILL lr_flag !
+      BLK @ lr_seen !
+   THEN  ;
+
+' lr-next lr_xt !   1 lr_flag !   0 lr_seen !
+
+T{ 2 lr-load  lr_flag @ lr_seen @ -> 0 TRUE 3 }T
+
+' drv-read drv DRIVE>READ !
+EMPTY-BUFFERS  current-slice SELECT
+
 PREVIOUS
-
-
-
-
-
-
 TESTING SAVE   \ restore-entry should run on RESTORE
 : restore-entry ( -- )
    WORDS
