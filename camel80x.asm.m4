@@ -64,14 +64,14 @@ SECTION code_16k
         dw 32
 
 ;Z LINK   ( -- a-addr )                      link to following round-robin task
-;  36 USER LINK
+;  34 USER LINK
     head(LINK,LINK,douser)
-        dw 36
+        dw 34
 
 ;Z STACKTOP   ( -- a-addr )                address of stored stack top for task
-;  38 USER STACKTOP
+;  36 USER STACKTOP
     head(STACKTOP,STACKTOP,douser)
-        dw 38
+        dw 36
 
 
 EXTERN intvec_ptr

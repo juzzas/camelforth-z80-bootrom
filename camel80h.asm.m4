@@ -114,8 +114,8 @@ BLK:
     head(CURRENT,CURRENT,douser)
         dw 30
 ; 32 USER SOURCE-SLICE-ID
-; 36 USER LINK
-; 38 USER STACKTOP
+; 34 USER LINK
+; 36 USER STACKTOP
 
 
 ;Z S0   ( -- a-addr )                                    end of parameter stack
@@ -151,11 +151,14 @@ UINIT:
         DW 0            ; HANDLER
         DW NOOP         ; ENTRY
         DW 1            ; CURRENT                    30
+        DW 0            ; SOURCE-SLICE-ID
+        DW 0            ; LINK
+        DW 0            ; STACKTOP                   36
 
 
 ;Z #INIT   ( -- n )                               #bytes of user area init data
     head(NINIT,``#INIT'',docon)
-        DW 32
+        DW 38
 
 ; ARITHMETIC OPERATORS ==========================
 
