@@ -3,3 +3,12 @@ camel80.asm
 camel80.lis
 camel80.o
 camel80.rom
+**/*.lis
+**/*.hex
+**/*.ihx
+**/*.bin
+**/*.map
+**/*.rom
+**/*.cap
+**/*.swp
+build/
